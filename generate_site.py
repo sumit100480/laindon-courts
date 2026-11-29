@@ -47,7 +47,7 @@ def collect():
     return slots, failed, checked
 
 
-ALERT_DAYS = int(os.getenv("ALERT_DAYS", "7"))
+ALERT_DAYS = int(os.getenv("ALERT_DAYS", "30"))
 ALERT_STATE = Path(__file__).with_name("alert_state.json")
 SITE_URL = os.getenv("SITE_URL", "https://sumit100480.github.io/laindon-courts/")
 

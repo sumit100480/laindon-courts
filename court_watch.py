@@ -100,11 +100,45 @@ def free_slots_for_day(day, rooms, bookings):
     return free
 
 
+# --------------------------------------------------------------------------
+# Days to skip: England & Wales bank holidays (+ any extra dates you add)
+# --------------------------------------------------------------------------
+SKIP_BANK_HOLIDAYS = True
+EXTRA_SKIP_DATES = []        # e.g. ["2026-12-24", "2026-12-31"] for other closures
+
+# Backup list, used only if gov.uk can't be reached
+FALLBACK_BANK_HOLIDAYS = {
+    "2026-01-01", "2026-04-03", "2026-04-06", "2026-05-04", "2026-05-25", "2026-08-31",
+    "2026-12-25", "2026-12-28",
+    "2027-01-01", "2027-03-26", "2027-03-29", "2027-05-03", "2027-05-31", "2027-08-30",
+    "2027-12-27", "2027-12-28",
+    "2028-01-03",
+}
+_skip_cache = None
+
+
+def skip_dates():
+    global _skip_cache
+    if _skip_cache is None:
+        days = set(EXTRA_SKIP_DATES)
+        if SKIP_BANK_HOLIDAYS:
+            try:
+                r = requests.get("https://www.gov.uk/bank-holidays.json", headers=HEADERS, timeout=20)
+                r.raise_for_status()
+                days |= {e["date"] for e in r.json()["england-and-wales"]["events"]}
+            except Exception as exc:
+                print(f"  ! couldn't load gov.uk bank holidays ({exc}); using backup list", file=sys.stderr)
+                days |= FALLBACK_BANK_HOLIDAYS
+        _skip_cache = days
+    return _skip_cache
+
+
 def target_days():
     today = datetime.now(LONDON).date()
+    skip = skip_dates()
     for i in range(LOOKAHEAD_DAYS + 1):
         d = today + timedelta(days=i)
-        if d.weekday() in TARGET_SLOTS:
+        if d.weekday() in TARGET_SLOTS and d.isoformat() not in skip:
             yield d
 
 

@@ -13,29 +13,31 @@ from pathlib import Path
 
 import court_watch as cw
 
-DAYS = int(os.getenv("LOOKAHEAD_DAYS", "365"))
+DAYS = int(os.getenv("LOOKAHEAD_DAYS", "56"))   # 8 weeks
 OUT = Path(__file__).with_name("site")
 
 
 def fetch_day(day):
-    for attempt in range(3):
-        try:
-            return cw.get_json(f"/api/public/bookings?date={day.isoformat()}")
-        except Exception as exc:
-            print(f"  retry {day} ({exc})", file=sys.stderr)
-            time.sleep(2 * (attempt + 1))
-    return None
+    try:
+        return cw.get_json(f"/api/public/bookings?date={day.isoformat()}")  # retries inside
+    except Exception as exc:
+        print(f"  ! failed {day} ({exc})", file=sys.stderr)
+        return None
 
 
 def collect():
     cw.LOOKAHEAD_DAYS = DAYS
     rooms = cw.court_rooms()
-    slots, failed, checked = [], [], 0
+    slots, failed, checked, in_a_row = [], [], 0, 0
     for day in cw.target_days():
         bookings = fetch_day(day)
         if bookings is None:
             failed.append(day.isoformat())
+            in_a_row += 1
+            if in_a_row >= 3:
+                sys.exit("laindon.club stopped responding - giving up this run; the next run will try again.")
             continue
+        in_a_row = 0
         checked += 1
         by_time = {}
         for key in cw.free_slots_for_day(day, rooms, bookings):
@@ -47,7 +49,7 @@ def collect():
     return slots, failed, checked
 
 
-ALERT_DAYS = int(os.getenv("ALERT_DAYS", "30"))
+ALERT_DAYS = int(os.getenv("ALERT_DAYS", "7"))
 ALERT_STATE = Path(__file__).with_name("alert_state.json")
 SITE_URL = os.getenv("SITE_URL", "https://sumit100480.github.io/laindon-courts/")
 

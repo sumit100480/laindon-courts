@@ -52,7 +52,16 @@ session.headers.update(HEADERS)
 
 
 def get_json(path):
-    r = session.get(f"{BASE_URL}{path}", timeout=20)
+    # Retry connection problems a few times, waiting longer each time
+    for attempt, wait in enumerate([15, 45, 90, None]):
+        try:
+            r = session.get(f"{BASE_URL}{path}", timeout=20)
+            break
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            if wait is None:
+                raise
+            print(f"  ! can't reach laindon.club ({type(exc).__name__}); retrying in {wait}s", file=sys.stderr)
+            time.sleep(wait)
     r.raise_for_status()
     data = r.json()
     if isinstance(data, dict):  # tolerate a wrapped response

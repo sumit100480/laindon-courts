@@ -56,7 +56,7 @@
 <body>
 <div class="wrap">
   <h1>🏸 Free badminton courts – Laindon</h1>
-  <p class="sub">Courts 1–3 · Mon, Wed, Thu, Fri 7–8pm · Sat 10–11am · next <span id="days"></span> days · bank holidays excluded</p>
+  <p class="sub">Courts 1–3 · Mon, Wed, Thu, Fri 7–8pm · Sat 10–11am · next <span id="days"></span> · bank holidays excluded</p>
 
   <div class="stats">
     <div class="stat"><b id="s-slots">–</b><span>free slots</span></div>
@@ -132,7 +132,7 @@ function render() {
   });
 }
 
-document.getElementById("days").textContent = DATA.days;
+document.getElementById("days").textContent = DATA.days % 7 === 0 ? `${DATA.days / 7} weeks` : `${DATA.days} days`;
 document.getElementById("s-updated").textContent = DATA.updated;
 document.getElementById("src").href = DATA.bookingUrl;
 if (DATA.failed.length) document.getElementById("failed").textContent =
